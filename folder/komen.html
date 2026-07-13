@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Comment System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <link rel="stylesheet" href="../styles/komen.css">
+    
+  </head>
+
+  <body onload="showAuthForms()">
+    <div id="container">
+      <div class="header">
+        <h1><i class="fa-solid fa-utensils"></i> Welcome CiptaRasa</h1>
+      </div>
+
+      <div id="authForms" class="forms-container">
+        <form id="signupForm" class="form animated">
+          <h2>Sign Up</h2>
+          <div class="input-group">
+            <i class="fas fa-user"></i>
+            <input type="text" id="signupUsername" placeholder="Username" required />
+          </div>
+          <div class="input-group">
+            <i class="fas fa-envelope"></i>
+            <input type="email" id="signupEmail" placeholder="Email" required />
+          </div>
+          <div class="input-group">
+            <i class="fas fa-lock"></i>
+            <input type="password" id="signupPassword" placeholder="Password" required />
+          </div>
+          <button type="submit" class="btn">Sign Up</button>
+          <p>Already have an account? <a href="#" onclick="showLoginForm()">Login here</a></p>
+        </form>
+
+        <form id="loginForm" class="form animated" style="display: none">
+          <h2>Login</h2>
+          <div class="input-group">
+            <i class="fas fa-envelope"></i>
+            <input type="email" id="loginEmail" placeholder="Email" required />
+          </div>
+          <div class="input-group">
+            <i class="fas fa-lock"></i>
+            <input type="password" id="loginPassword" placeholder="Password" required />
+          </div>
+          <button type="submit" class="btn">Login</button>
+          <p>Don't have an account? <a href="#" onclick="showSignupForm()">Sign up here</a></p>
+        </form>
+      </div>
+
+      <form id="commentForm" class="form animated" style="display: none">
+        <h2>Leave a Comment</h2>
+        <div class="input-group">
+          <i class="fas fa-comment"></i>
+          <textarea id="comment" placeholder="Write your comment here..." required></textarea>
+        </div>
+        <button type="submit" class="btn">Submit Comment</button>
+      </form>
+
+      <button id="fetchComments" class="btn" style="display: none">View Comments</button>
+
+      <div id="commentsSection" style="display: none">
+        <h2>Comments</h2>
+        <div id="comments" class="comments"></div>
+      </div>
+
+      <!-- Tombol kembali ke index.html -->
+        <a href="../index.html" style="text-decoration: none; color: #d3b136; display: block; margin-top: 20px;">
+            <i class="fas fa-arrow-left"></i> Back to Home
+        </a>
+
+    <script>
+      // Fungsi untuk sign up pengguna
+      async function signupUser(username, email, password) {
+        const url = "https://api-komentar-pengunjung.desafintech.com/api/users/signup";
+        const data = { username, email, password };
+
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+
+          if (response.ok) {
+            const responseData = await response.json();
+            alert("Sign Up successful! Please login.");
+            // Tampilkan form login dan sembunyikan form sign up setelah sign up berhasil
+            document.getElementById("signupForm").style.display = "none";
+            document.getElementById("loginForm").style.display = "block";
+            return responseData;
+          } else {
+            throw new Error("Failed to sign up: " + response.statusText);
+          }
+        } catch (error) {
+          console.error("Error signing up:", error);
+          // Handle errors gracefully (misalnya, tampilkan pesan kesalahan kepada pengguna)
+        }
+      }
+
+      // Fungsi untuk melakukan login pengguna
+      async function loginUser(email, password) {
+        const url = "https://api-komentar-pengunjung.desafintech.com/api/users/signin";
+        const data = { email, password };
+
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+
+          if (response.ok) {
+            const responseData = await response.json();
+            // Simpan token dan data pengguna ke sessionStorage atau localStorage
+            sessionStorage.setItem("token", responseData.token);
+            sessionStorage.setItem("user", JSON.stringify(responseData.user));
+            alert("Login successful!");
+            // Sembunyikan form login dan tampilkan form komentar setelah login berhasil
+            document.getElementById("loginForm").style.display = "none";
+            document.getElementById("commentForm").style.display = "block";
+            document.getElementById("fetchComments").style.display = "block";
+          } else {
+            throw new Error("Failed to login: " + response.statusText);
+          }
+        } catch (error) {
+          console.error("Error logging in:", error);
+          // Handle errors gracefully (misalnya, tampilkan pesan kesalahan kepada pengguna)
+        }
+      }
+
+      // Fungsi untuk mengirim komentar
+      async function sendComment() {
+        const url = "https://api-komentar-pengunjung.desafintech.com/api/comments";
+        const comment = document.getElementById("comment").value;
+        const user = JSON.parse(sessionStorage.getItem("user"));
+        const websiteId = user.website_id;
+
+        try {
+          const response = await fetch(
+            url,
+
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${sessionStorage.getItem("token")}`,
+              },
+              body: JSON.stringify({ comment, websiteId }),
+            }
+          );
+
+          if (response.ok) {
+            const responseData = await response.json();
+            console.log("Comment submitted:", responseData);
+            // Tambahkan logika untuk menampilkan atau memperbarui daftar komentar jika diperlukan
+          } else {
+            throw new Error("Failed to send comment: " + response.statusText);
+          }
+        } catch (error) {
+          console.error("Error sending comment:", error);
+          // Handle errors gracefully (misalnya, tampilkan pesan kesalahan kepada pengguna)
+        }
+      }
+
+      // Fungsi untuk mengambil dan menampilkan komentar
+      async function fetchComments() {
+        const url = "https://api-komentar-pengunjung.desafintech.com/api/website_comments";
+        const user = JSON.parse(sessionStorage.getItem("user"));
+        const websiteId = user.website_id;
+
+        try {
+          const response = await fetch(`${url}/${websiteId}`, {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${sessionStorage.getItem("token")}`,
+            },
+          });
+
+          if (response.ok) {
+            const responseData = await response.json();
+            console.log("Comments fetched:", responseData);
+
+            // Tampilkan komentar ke dalam elemen HTML (misalnya, gunakan loop untuk menambahkan ke dalam div#comments)
+            const commentsDiv = document.getElementById("comments");
+            commentsDiv.innerHTML = ""; // Bersihkan konten sebelum menambahkan komentar baru
+
+            responseData.data.forEach((comment) => {
+              const commentElement = document.createElement("p");
+              commentElement.textContent = comment.comment;
+              commentsDiv.appendChild(commentElement);
+            });
+
+            // Tampilkan bagian komentar
+            document.getElementById("commentsSection").style.display = "block";
+          } else {
+            throw new Error("Failed to fetch comments: " + response.statusText);
+          }
+        } catch (error) {
+          console.error("Error fetching comments:", error);
+          // Handle errors gracefully (misalnya, tampilkan pesan kesalahan kepada pengguna)
+        }
+      }
+
+      // Event listener untuk form sign up
+      const signupForm = document.getElementById("signupForm");
+      signupForm.addEventListener("submit", async (e) => {
+        e.preventDefault(); // Hindari pengiriman formulir default
+
+        const signupUsername = document.getElementById("signupUsername").value;
+        const signupEmail = document.getElementById("signupEmail").value;
+        const signupPassword = document.getElementById("signupPassword").value;
+
+        try {
+          await signupUser(signupUsername, signupEmail, signupPassword);
+        } catch (error) {
+          console.error("Error signing up:", error);
+          // Handle errors gracefully (misalnya, tampilkan pesan kesalahan kepada pengguna)
+        }
+      });
+
+      // Event listener untuk form login
+      const loginForm = document.getElementById("loginForm");
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault(); // Hindari pengiriman formulir default
+
+        const loginEmail = document.getElementById("loginEmail").value;
+        const loginPassword = document.getElementById("loginPassword").value;
+
+        try {
+          await loginUser(loginEmail, loginPassword);
+        } catch (error) {
+          console.error("Error logging in:", error);
+          // Handle errors gracefully (misalnya, tampilkan pesan kesalahan kepada pengguna)
+        }
+      });
+
+      // Event listener untuk form komentar
+      const commentForm = document.getElementById("commentForm");
+      commentForm.addEventListener("submit", async (e) => {
+        e.preventDefault(); // Hindari pengiriman formulir default
+        await sendComment(); // Panggil fungsi untuk mengirim komentar
+      });
+
+      // Event listener untuk tombol 'Lihat Komentar'
+      const fetchCommentsButton = document.getElementById("fetchComments");
+      fetchCommentsButton.addEventListener("click", async (e) => {
+        e.preventDefault(); // Hindari tindakan tombol default
+        await fetchComments(); // Panggil fungsi untuk mengambil dan menampilkan komentar
+      });
+
+      // Fungsi untuk menampilkan form login atau sign up
+      function showAuthForms() {
+        document.getElementById("authForms").style.display = "flex";
+        document.getElementById("commentForm").style.display = "none";
+        document.getElementById("fetchComments").style.display = "none";
+        document.getElementById("commentsSection").style.display = "none";
+      }
+
+      function showSignupForm() {
+        document.getElementById("signupForm").style.display = "block";
+        document.getElementById("loginForm").style.display = "none";
+      }
+
+      function showLoginForm() {
+        document.getElementById("signupForm").style.display = "none";
+        document.getElementById("loginForm").style.display = "block";
+      }
+    </script>
+  </body>
+</html>
